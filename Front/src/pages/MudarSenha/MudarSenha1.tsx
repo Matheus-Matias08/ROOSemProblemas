@@ -12,10 +12,16 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { api } from '../../service/api';
 
-export default function TelaValidacaoCodigo({ navigation }: any) {
+export default function TelaValidacaoCodigo({ navigation, route }: any) {
   const [code, setCode] = useState<string[]>(['', '', '', '', '', '']);
   const inputsRef = useRef<Array<TextInput | null>>([]);
+
+  const email = route?.params?.email ?? '';
+  const [erro, setErro] = useState('');
+  const [info, setInfo] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleCodeChange = (text: string, index: number) => {
     const newCode = [...code];
@@ -37,9 +43,34 @@ export default function TelaValidacaoCodigo({ navigation }: any) {
 
   const isCodeComplete = code.every((digit) => digit.trim().length === 1);
 
-  const handleProsseguir = () => {
-    if (isCodeComplete) {
-      navigation.navigate('TelaRedefinirSenha');
+  const handleProsseguir = async () => {
+    if (!isCodeComplete || loading) return;
+    setErro('');
+    setInfo('');
+    setLoading(true);
+    const codigo = code.join('');
+    try {
+      await api.post('/usuarios/validar-codigo', { email, codigo });
+      navigation.navigate('MudarSenha2', { email, codigo });
+    } catch (e: any) {
+      setErro(
+        typeof e?.response?.data === 'string'
+          ? e.response.data
+          : 'Não foi possível validar o código.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReenviar = async () => {
+    setErro('');
+    setInfo('');
+    try {
+      await api.post('/usuarios/esqueci-senha', { email });
+      setInfo('Código reenviado.');
+    } catch (e: any) {
+      setErro('Não foi possível reenviar o código.');
     }
   };
 
@@ -107,14 +138,17 @@ export default function TelaValidacaoCodigo({ navigation }: any) {
               </View>
 
               {/* Link Reenviar código */}
-              <TouchableOpacity style={styles.resendLink}>
+              <TouchableOpacity style={styles.resendLink} onPress={handleReenviar}>
                 <Text style={styles.resendLinkText}>Reenviar código</Text>
               </TouchableOpacity>
+
+              {erro ? <Text style={styles.erroText}>{erro}</Text> : null}
+              {info ? <Text style={styles.infoText}>{info}</Text> : null}
 
               {/* Botão Prosseguir */}
               <TouchableOpacity
                 style={[styles.button, isCodeComplete && styles.buttonActive]}
-                disabled={!isCodeComplete}
+                disabled={!isCodeComplete || loading}
                 onPress={handleProsseguir}
               >
                 <Text
@@ -135,17 +169,9 @@ export default function TelaValidacaoCodigo({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  backgroundImage: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-  },
-  container: {
-    flex: 1,
-  },
-  keyboardView: {
-    flex: 1,
-  },
+  backgroundImage: { flex: 1, width: '100%', height: '100%' },
+  container: { flex: 1 },
+  keyboardView: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -167,17 +193,8 @@ const styles = StyleSheet.create({
     elevation: 8,
     position: 'relative',
   },
-  backButton: {
-    position: 'absolute',
-    top: 20,
-    left: 20,
-    zIndex: 10,
-  },
-  backButtonText: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
+  backButton: { position: 'absolute', top: 20, left: 20, zIndex: 10 },
+  backButtonText: { color: '#FFFFFF', fontSize: 24, fontWeight: 'bold' },
   logoContainer: {
     alignItems: 'flex-start',
     width: '100%',
@@ -185,14 +202,8 @@ const styles = StyleSheet.create({
     marginTop: 15,
     marginBottom: 20,
   },
-  logoImage: {
-    width: 60,
-    height: 60,
-    marginBottom: 6,
-  },
-  brandTextContainer: {
-    alignItems: 'flex-start',
-  },
+  logoImage: { width: 60, height: 60, marginBottom: 6 },
+  brandTextContainer: { alignItems: 'flex-start' },
   brandGreen: {
     color: '#00FF00',
     fontSize: 34,
@@ -235,23 +246,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     backgroundColor: 'transparent',
   },
-  codeInputFilled: {
-    borderColor: '#FFFFFF',
-  },
-  separator: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  resendLink: {
-    alignSelf: 'flex-end',
-    marginBottom: 24,
-  },
-  resendLinkText: {
-    color: '#00A3FF',
-    fontSize: 13,
-    fontWeight: '600',
-  },
+  codeInputFilled: { borderColor: '#FFFFFF' },
+  separator: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' },
+  resendLink: { alignSelf: 'flex-end', marginBottom: 24 },
+  resendLinkText: { color: '#00A3FF', fontSize: 13, fontWeight: '600' },
   button: {
     width: '100%',
     height: 52,
@@ -266,10 +264,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.8,
   },
-  buttonActive: {
-    backgroundColor: '#00FF00',
-  },
-  buttonTextActive: {
-    color: '#000000',
-  },
+  buttonActive: { backgroundColor: '#00FF00' },
+  buttonTextActive: { color: '#000000' },
+  erroText: { color: '#FF453A', fontSize: 13, textAlign: 'center', marginBottom: 12 },
+  infoText: { color: '#00FF00', fontSize: 13, textAlign: 'center', marginBottom: 12 },
 });

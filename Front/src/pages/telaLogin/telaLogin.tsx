@@ -65,7 +65,7 @@ export default function TelaLogin({ navigation }: any) {
   };
 
   const handleForgotPassword = () => {
-    console.log('Ir para recuperar senha');
+    navigation.navigate('MudarSenha0');
   };
 
   return (

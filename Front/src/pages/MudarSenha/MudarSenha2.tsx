@@ -12,25 +12,42 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { api } from '../../service/api';
 
-export default function TelaRedefinirSenha({ navigation }: any) {
+export default function TelaRedefinirSenha({ navigation, route }: any) {
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
+
+  const email = route?.params?.email ?? '';
+  const codigo = route?.params?.codigo ?? '';
+  const [erro, setErro] = useState('');
+  const [loading, setLoading] = useState(false);
 
   // Valida se as senhas foram preenchidas e se correspondem
   const isFormValid =
     novaSenha.length >= 6 && novaSenha === confirmarSenha;
 
-  const handleMudarSenha = () => {
-    if (isFormValid) {
-      // Lógica de alteração de senha aqui
+  const handleMudarSenha = async () => {
+    if (!isFormValid || loading) return;
+    setErro('');
+    setLoading(true);
+    try {
+      await api.post('/usuarios/redefinir-senha', { email, codigo, novaSenha });
       navigation.navigate('TelaLogin');
+    } catch (e: any) {
+      setErro(
+        typeof e?.response?.data === 'string'
+          ? e.response.data
+          : 'Não foi possível alterar a senha.'
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleGoToRegister = () => {
     if (navigation) {
-      navigation.navigate('TelaRegistro');
+      navigation.navigate('TelaRegistro1');
     }
   };
 
@@ -83,10 +100,12 @@ export default function TelaRedefinirSenha({ navigation }: any) {
                   onChangeText={setConfirmarSenha}
                 />
 
+                {erro ? <Text style={styles.erroText}>{erro}</Text> : null}
+
                 {/* Botão MUDAR */}
                 <TouchableOpacity
                   style={[styles.button, isFormValid && styles.buttonActive]}
-                  disabled={!isFormValid}
+                  disabled={!isFormValid || loading}
                   onPress={handleMudarSenha}
                 >
                   <Text
@@ -116,17 +135,9 @@ export default function TelaRedefinirSenha({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  backgroundImage: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-  },
-  container: {
-    flex: 1,
-  },
-  keyboardView: {
-    flex: 1,
-  },
+  backgroundImage: { flex: 1, width: '100%', height: '100%' },
+  container: { flex: 1 },
+  keyboardView: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -153,14 +164,8 @@ const styles = StyleSheet.create({
     paddingLeft: 8,
     marginBottom: 20,
   },
-  logoImage: {
-    width: 60,
-    height: 60,
-    marginBottom: 6,
-  },
-  brandTextContainer: {
-    alignItems: 'flex-start',
-  },
+  logoImage: { width: 60, height: 60, marginBottom: 6 },
+  brandTextContainer: { alignItems: 'flex-start' },
   brandGreen: {
     color: '#00FF00',
     fontSize: 34,
@@ -183,10 +188,7 @@ const styles = StyleSheet.create({
     paddingLeft: 4,
     marginBottom: 16,
   },
-  formContainer: {
-    width: '100%',
-    gap: 14,
-  },
+  formContainer: { width: '100%', gap: 14 },
   input: {
     width: '100%',
     height: 52,
@@ -213,19 +215,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.8,
   },
-  registerLink: {
-    marginTop: 24,
-    alignItems: 'center',
-  },
-  registerLinkText: {
-    color: '#00A3FF',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  buttonActive: {
-    backgroundColor: '#00FF00',
-  },
-  buttonTextActive: {
-    color: '#000000',
-  },
+  registerLink: { marginTop: 24, alignItems: 'center' },
+  registerLinkText: { color: '#00A3FF', fontSize: 15, fontWeight: '600' },
+  buttonActive: { backgroundColor: '#00FF00' },
+  buttonTextActive: { color: '#000000' },
+  erroText: { color: '#FF453A', fontSize: 13, textAlign: 'center' },
 });
